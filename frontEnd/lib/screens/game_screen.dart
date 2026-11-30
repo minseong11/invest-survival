@@ -320,6 +320,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     double bar(double v) => hi - lo < 1e-9 ? 1 : 0.3 + 0.7 * (v - lo) / (hi - lo);
     final topId = ranked.first.cardId;
     var sel = topId;
+    // (자세히 보기) 펼치면 같은 시트 안에서 아래로 근거가 펼쳐지고, 그 위치로 스크롤한다.
+    //  닫기·○○로 할게요 버튼은 시트 맨 아래에 고정 (내용이 길어져도 언제든 고를 수 있게)
+    var detail = false;
+    final scroll = ScrollController();
+    final toggleKey = GlobalKey();
 
     final chosen = await showModalBottomSheet<int>(
       context: context,
@@ -345,8 +350,14 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 : '$name${_josa(name, '은', '는')} $rank위예요';
 
             return RevealScope(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Flexible(
+                    child: SingleChildScrollView(
+                controller: scroll,
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -415,8 +426,64 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                       '과거 시장으로 배운 참고용이라 틀릴 수 있어요.',
                       style: TossText.small,
                     ),
-                    const SizedBox(height: 20),
-                    Row(
+                    const SizedBox(height: 14),
+                    // 자세히 보기: 예측 점수·AI가 본 정보·예측 방법·한계
+                    Pressable(
+                      key: toggleKey,
+                      onTap: () {
+                        setSheet(() => detail = !detail);
+                        if (detail) {
+                          Future.delayed(const Duration(milliseconds: 260), () {
+                            final c = toggleKey.currentContext;
+                            if (c != null && c.mounted) {
+                              Scrollable.ensureVisible(c,
+                                  duration: const Duration(milliseconds: 420),
+                                  curve: TossMotion.enter);
+                            }
+                          });
+                        }
+                      },
+                      haptic: false,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: TossColors.blue50,
+                          borderRadius: BorderRadius.circular(TossRadius.md),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(detail ? '자세히 보기 접기' : '자세히 보기',
+                                style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: TossColors.blue600)),
+                            const SizedBox(width: 4),
+                            AnimatedRotation(
+                              turns: detail ? 0.5 : 0,
+                              duration: TossMotion.base,
+                              child: const Icon(Icons.expand_more_rounded,
+                                  size: 20, color: TossColors.blue600),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    AnimatedSize(
+                      duration: TossMotion.slow,
+                      curve: TossMotion.enter,
+                      alignment: Alignment.topCenter,
+                      child: detail
+                          ? _aiDetail(ranked, market)
+                          : const SizedBox(width: double.infinity),
+                    ),
+                  ],
+                ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                    child: Row(
                       children: [
                         Expanded(
                           child: TossButton(
@@ -435,17 +502,462 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             );
           }),
         ),
       ),
     );
+    scroll.dispose();
     if (chosen == null || !mounted || !_showCard || _isSubmitting) return;
     setState(() => _pendingCardId = chosen);
     _onCardSelected(chosen);
+  }
+
+  // ── AI 비교 · 자세히 보기 ──────────────────
+  //  ① 카드별 예측 점수 (0 = 아직 안 고른 카드 평균, 막대) ② AI가 본 정보 (타일 4개)
+  //  ③ 이렇게 예측해요 (시뮬레이션 → XGBoost, 점수 = 평소 실력 + 시장 차이) ④ 한계
+  //  교수님·심사위원에게 AI가 실제로 무엇을 계산했는지 보여 주기 위한 칸. 기본은 접혀 있다
+  Widget _aiDetail(List<CardRanking> ranked, String? market) {
+    String nameOf(CardRanking r) => CardInfo.fromId(r.cardId)?.name ?? r.cardName;
+    final spx  = changeSinceStart(_displayRounds, '^SPX');
+    // 서버 '지금 시장' 줄의 "하루 등락은 ○○" 부분 (변동성 숫자는 앱에 오지 않아 서버 표현 그대로)
+    String? swing;
+    if (market != null) {
+      final i = market.indexOf('하루 등락은 ');
+      if (i >= 0) swing = market.substring(i + '하루 등락은 '.length).trim();
+    }
+    final picked = [
+      for (final id in _selectedCardIds)
+        if (CardInfo.fromId(id) case final c?) c.name,
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 22, bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // ① 예측 점수
+          _detailHead(1, '카드별 예측 점수'),
+          const SizedBox(height: 4),
+          const Text.rich(
+            TextSpan(children: [
+              TextSpan(text: '이 카드를 고르면 최종 결과가 '),
+              TextSpan(
+                  text: '아직 안 고른 카드 평균',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700, color: TossColors.grey800)),
+              TextSpan(text: '보다 얼마나 좋을지예요. 최종 수익률이 아니에요.'),
+            ]),
+            style: TextStyle(fontSize: 12.5, height: 1.5, color: TossColors.grey600),
+          ),
+          const SizedBox(height: 12),
+          _aiScoreBars(ranked, nameOf),
+          if (ranked.length >= 2) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: TossColors.blue50,
+                borderRadius: BorderRadius.circular(TossRadius.md),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.compare_arrows_rounded,
+                      size: 18, color: TossColors.blue600),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(children: [
+                        const TextSpan(text: '1위가 2위보다 '),
+                        TextSpan(
+                            text: '${(ranked[0].contribution - ranked[1].contribution).abs().toStringAsFixed(1)}%p',
+                            style: const TextStyle(fontWeight: FontWeight.w800)),
+                        const TextSpan(text: ' 앞선다고 예측했어요'),
+                      ]),
+                      style: const TextStyle(fontSize: 13.5, color: TossColors.blue600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          // ② AI가 본 정보
+          const SizedBox(height: 26),
+          _detailHead(2, 'AI가 본 정보'),
+          const SizedBox(height: 4),
+          const Text('오늘 종가까지만 봐요. 내일 이후는 몰라요.',
+              style: TextStyle(fontSize: 12.5, color: TossColors.grey600)),
+          const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _infoTile(Icons.trending_down_rounded, TossColors.blue50,
+                      TossColors.blue500, 'S&P500 시작 후',
+                      spx == null ? '—' : formatSigned(spx),
+                      valueColor: spx == null ? null : TossColors.rate(spx)),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _infoTile(Icons.waves_rounded, const Color(0xFFFFF1E6),
+                      const Color(0xFFC2410C), '하루 등락', swing ?? '—'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _infoTile(Icons.schedule_rounded, TossColors.grey100,
+                      TossColors.grey700, '지금 라운드',
+                      '$_currentRound1 / ${_session.totalRounds}'),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _infoTile(Icons.style_rounded, const Color(0xFFF1EDFF),
+                      const Color(0xFF6D4AFF), '이미 고른 카드',
+                      picked.isEmpty ? '아직 없음' : picked.join(', ')),
+                ),
+              ],
+            ),
+          ),
+
+          // ③ 이렇게 예측해요
+          const SizedBox(height: 26),
+          _detailHead(3, '이렇게 예측해요'),
+          const SizedBox(height: 12),
+          _stepRow('1', '시뮬레이션 10만 판',
+              '2006~2018년 실제 주가에서 카드를 무작위로 골라 게임을 10만 번 돌려, 카드마다 결과를 모았어요',
+              line: true),
+          _stepRow('2', 'XGBoost 학습',
+              '"이 시장, 이 라운드에서 이 카드를 고르면 결과가 어땠나"를 배워요',
+              line: false),
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            decoration: BoxDecoration(
+              color: TossColors.grey50,
+              borderRadius: BorderRadius.circular(TossRadius.lg),
+            ),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _formulaChip('평소 실력', '이 라운드 · 이 카드 평균', false),
+                const Text('+',
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: TossColors.grey500)),
+                _formulaChip('시장 차이', '지금 시장 때문에', false),
+                const Text('=',
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: TossColors.grey500)),
+                _formulaChip('예측 점수', '위 ① 막대', true),
+              ],
+            ),
+          ),
+
+          // ④ 한계
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF8E6),
+              borderRadius: BorderRadius.circular(TossRadius.lg),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.warning_amber_rounded, size: 20, color: Color(0xFFC27A00)),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(
+                          text: '참고용이에요. ',
+                          style: TextStyle(fontWeight: FontWeight.w800)),
+                      TextSpan(
+                          text: '학습에 쓰지 않은 2019~2024년 시장으로 시험했을 때, '
+                              '평소 순위보다 낫다는 근거는 없었어요. 실제 결과는 다를 수 있어요.'),
+                    ]),
+                    style: TextStyle(
+                        fontSize: 13, height: 1.55, color: Color(0xFF6B4E00)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailHead(int n, String title) {
+    return Row(
+      children: [
+        Container(
+          width: 22,
+          height: 22,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: TossColors.blue50,
+            borderRadius: BorderRadius.circular(7),
+          ),
+          child: Text('$n',
+              style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: TossColors.blue600)),
+        ),
+        const SizedBox(width: 8),
+        Text(title,
+            style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: TossColors.grey900)),
+      ],
+    );
+  }
+
+  // 0(아직 안 고른 카드 평균) 기준 막대: 음수는 왼쪽, 양수는 오른쪽으로
+  Widget _aiScoreBars(List<CardRanking> ranked, String Function(CardRanking) nameOf) {
+    final vals = ranked.map((r) => r.contribution).toList();
+    final dmin = math.min(0.0, vals.reduce(math.min));
+    final dmax = math.max(0.0, vals.reduce(math.max));
+    final span = (dmax - dmin) < 1e-9 ? 1.0 : dmax - dmin;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      decoration: BoxDecoration(
+        color: TossColors.grey50,
+        borderRadius: BorderRadius.circular(TossRadius.lg),
+      ),
+      child: Column(
+        children: [
+          for (int i = 0; i < ranked.length; i++)
+            SizedBox(
+              height: 34,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 76,
+                    child: Text(nameOf(ranked[i]),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: TossColors.grey900)),
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(builder: (context, box) {
+                      final w  = box.maxWidth;
+                      final v  = ranked[i].contribution;
+                      final zx = (0 - dmin) / span * w;
+                      final vx = (v - dmin) / span * w;
+                      final neg = v < 0;
+                      return Stack(
+                        children: [
+                          Positioned(
+                            left: (zx - 0.75).clamp(0.0, w - 1.5),
+                            top: 0,
+                            bottom: 0,
+                            child: Container(width: 1.5, color: TossColors.grey500),
+                          ),
+                          Positioned(
+                            left: math.min(zx, vx),
+                            width: (vx - zx).abs(),
+                            top: 9,
+                            height: 16,
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 0, end: 1),
+                              duration: Duration(milliseconds: 600 + i * 120),
+                              curve: TossMotion.enter,
+                              builder: (_, t, __) => Align(
+                                alignment: neg
+                                    ? Alignment.centerRight
+                                    : Alignment.centerLeft,
+                                child: FractionallySizedBox(
+                                  widthFactor: t,
+                                  heightFactor: 1,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: i == 0
+                                          ? TossColors.blue500
+                                          : TossColors.grey300,
+                                      borderRadius: neg
+                                          ? const BorderRadius.horizontal(
+                                              left: Radius.circular(8))
+                                          : const BorderRadius.horizontal(
+                                              right: Radius.circular(8)),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }),
+                  ),
+                  SizedBox(
+                    width: 60,
+                    child: Text(
+                      '${ranked[i].contribution >= 0 ? '+' : ''}'
+                      '${ranked[i].contribution.toStringAsFixed(1)}%p',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: i == 0 ? TossColors.blue600 : TossColors.grey600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 4),
+          const Align(
+            alignment: Alignment.centerRight,
+            child: Text('세로선 = 아직 안 고른 카드 평균 (0)',
+                style: TextStyle(fontSize: 11, color: TossColors.grey500)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _infoTile(IconData icon, Color bg, Color ink, String label, String value,
+      {Color? valueColor}) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: TossColors.grey50,
+        borderRadius: BorderRadius.circular(TossRadius.lg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, size: 17, color: ink),
+          ),
+          const SizedBox(height: 8),
+          Text(label,
+              style: const TextStyle(fontSize: 12, color: TossColors.grey500)),
+          const SizedBox(height: 2),
+          Text(value,
+              style: TextStyle(
+                  fontSize: 15,
+                  height: 1.3,
+                  fontWeight: FontWeight.w800,
+                  color: valueColor ?? TossColors.grey900)),
+        ],
+      ),
+    );
+  }
+
+  Widget _stepRow(String n, String title, String desc, {required bool line}) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 34,
+            child: Column(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: TossColors.grey900,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Text(n,
+                      style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: TossColors.white)),
+                ),
+                Expanded(
+                  child: Container(
+                    width: 2,
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    color: line ? TossColors.grey200 : Colors.transparent,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: TossColors.grey900)),
+                  const SizedBox(height: 2),
+                  Text(desc,
+                      style: const TextStyle(
+                          fontSize: 12.5, height: 1.5, color: TossColors.grey600)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _formulaChip(String title, String sub, bool strong) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: strong ? TossColors.blue500 : TossColors.white,
+        borderRadius: BorderRadius.circular(TossRadius.md),
+        border: strong ? null : Border.all(color: TossColors.grey200, width: 1.5),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(title,
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: strong ? TossColors.white : TossColors.grey900)),
+          Text(sub,
+              style: TextStyle(
+                  fontSize: 11,
+                  color: strong
+                      ? TossColors.white.withValues(alpha: 0.85)
+                      : TossColors.grey500)),
+        ],
+      ),
+    );
   }
 
   Widget _aiMiniCard(CardRanking r, double barRatio,

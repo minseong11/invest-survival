@@ -201,7 +201,20 @@ void main() {
     expect(inAi(find.textContaining('3위예요')), findsOneWidget);
     await _tap(tester, inAi(find.text('1위')));
     expect(inAi(find.textContaining('AI라면 ')), findsOneWidget);
-    // 시트에서 바로 고른다
+    // 자세히 보기: 접혀 있다가 누르면 예측 점수(막대)·AI가 본 정보·예측 방법·한계가 펼쳐진다
+    expect(inAi(find.text('카드별 예측 점수')), findsNothing);
+    await _tap(tester, inAi(find.text('자세히 보기')));
+    expect(inAi(find.text('카드별 예측 점수')), findsOneWidget);
+    expect(inAi(find.text('+1.4%p')), findsOneWidget);                // 1위 (0 = 아직 안 고른 카드 평균)
+    expect(inAi(find.text('-1.2%p')), findsOneWidget);                // 3위
+    expect(inAi(find.textContaining('1위가 2위보다 1.1%p')), findsOneWidget);
+    expect(inAi(find.text('AI가 본 정보')), findsOneWidget);
+    expect(inAi(find.text('25 / 100')), findsOneWidget);
+    expect(inAi(find.text('크게 출렁이는 편')), findsOneWidget);       // 서버 '지금 시장' 줄의 하루 등락
+    expect(inAi(find.text('이렇게 예측해요')), findsOneWidget);
+    expect(inAi(find.textContaining('평소 순위보다 낫다는 근거는 없었어요')), findsOneWidget);
+    expect(inAi(find.text('자세히 보기 접기')), findsOneWidget);
+    // 시트에서 바로 고른다 (버튼은 시트 맨 아래에 고정)
     await _tap(tester, inAi(find.textContaining('할게요')));
     expect(find.byType(BottomSheet), findsNothing);
     expect(fake.calls.where((c) => c.startsWith('card:25:')).length, 1);
