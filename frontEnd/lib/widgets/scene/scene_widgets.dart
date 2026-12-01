@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import '../../models/market.dart';
 import '../../theme/toss_theme.dart';
 import '../toss/toss_widgets.dart';
@@ -12,6 +14,7 @@ import '../toss/toss_widgets.dart';
 //   - Sparkline  : 축·숫자 없는 흐름선 (아래 은은한 채움)
 //   - AssetMoveTile : 종목 하나의 등락 타일 (이모지 + 이름 + 등락)
 //   - SceneSheet : 게임 화면을 덮는 장면 (위: 장면 태그, 가운데: 내용, 아래: 고정 버튼)
+//   - FitDownToHeight : 내용이 넘칠 때만 같은 비율로 줄여 한 화면에 (위기 대응 장면)
 //   - RevealScope / Reveal : 장면 안 요소를 순서대로 착착 보여 주는 연출 (화면을 누르면 바로 전부)
 // =============================================
 
@@ -381,6 +384,10 @@ class SceneSheet extends StatelessWidget {
   final Widget bottom;        // 고정 버튼
   final bool fullScreen;      // 시작 브리핑: 화면 전체
   final bool scrollBody;      // false면 body가 스스로 스크롤을 가진다 (넘겨 보는 장면)
+  // 내용이 화면보다 길면 같은 비율로 줄여 스크롤 없이 한 화면에 (위기 대응 장면).
+  //  넘치지 않으면 원래 크기 그대로라 넓은 화면에서는 아무것도 바뀌지 않는다
+  //  (기존: 창 높이가 낮은 노트북·작은 휴대폰에서 '더 산다'가 아래 버튼에 걸려 잘렸다)
+  final bool fitBody;
   final ScrollController? controller;
   final Color color;          // 배경 (위기 대응 장면은 어둡게)
   final Widget? header;       // 태그 줄 위, 화면 폭 가득 (위기 대응의 속보 띠)
@@ -393,10 +400,13 @@ class SceneSheet extends StatelessWidget {
     this.trailing,
     this.fullScreen = false,
     this.scrollBody = true,
+    this.fitBody = false,
     this.controller,
     this.color = TossColors.white,
     this.header,
   });
+
+  static const _bodyPadding = EdgeInsets.fromLTRB(20, 16, 20, 16);
 
   @override
   Widget build(BuildContext context) {
@@ -434,13 +444,24 @@ class SceneSheet extends StatelessWidget {
               ),
             ),
           Expanded(
-            child: scrollBody
-                ? SingleChildScrollView(
-                    controller: controller,
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                    child: body,
-                  )
-                : body,
+            child: !scrollBody
+                ? body
+                : fitBody
+                    ? LayoutBuilder(
+                        builder: (context, c) => SingleChildScrollView(
+                          controller: controller,
+                          padding: _bodyPadding,
+                          child: FitDownToHeight(
+                            maxHeight: c.maxHeight - _bodyPadding.vertical,
+                            child: body,
+                          ),
+                        ),
+                      )
+                    : SingleChildScrollView(
+                        controller: controller,
+                        padding: _bodyPadding,
+                        child: body,
+                      ),
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + bottomInset),
@@ -449,6 +470,126 @@ class SceneSheet extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+// ── 넘칠 때만 같은 비율로 줄이기 ─────────────────
+//  내용이 [maxHeight]보다 길면 가로·세로를 같은 비율로 줄여 그 높이에 맞춘다 (가운데 정렬).
+//  넘치지 않으면 아무것도 바꾸지 않는다 → 넓은 화면에서는 원래 크기 그대로.
+//  [minScale]보다 더 줄여야 하면 거기서 멈추고 나머지는 바깥 스크롤로 본다 (글자가 너무 작아지지 않게).
+//  글자 크기·간격을 따로 줄이는 방식(작은 화면 모드)과 달리 화면 비율이 그대로 유지된다.
+class FitDownToHeight extends SingleChildRenderObjectWidget {
+  final double maxHeight;
+  final double minScale;
+
+  const FitDownToHeight({
+    super.key,
+    required this.maxHeight,
+    this.minScale = 0.8,
+    super.child,
+  });
+
+  @override
+  RenderFitDownToHeight createRenderObject(BuildContext context) =>
+      RenderFitDownToHeight(maxHeight: maxHeight, minScale: minScale);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderFitDownToHeight renderObject) {
+    renderObject
+      ..maxHeight = maxHeight
+      ..minScale = minScale;
+  }
+}
+
+class RenderFitDownToHeight extends RenderProxyBox {
+  RenderFitDownToHeight({required double maxHeight, required double minScale})
+      : _maxHeight = maxHeight,
+        _minScale = minScale;
+
+  double _maxHeight;
+  set maxHeight(double value) {
+    if (value == _maxHeight) return;
+    _maxHeight = value;
+    markNeedsLayout();
+  }
+
+  double _minScale;
+  set minScale(double value) {
+    if (value == _minScale) return;
+    _minScale = value;
+    markNeedsLayout();
+  }
+
+  /// 지금 줄인 비율 (1 = 원래 크기)
+  double get scale => _scale;
+  double _scale = 1;
+
+  double _scaleFor(double childHeight) =>
+      childHeight <= _maxHeight || childHeight <= 0
+          ? 1.0
+          : math.max(_minScale, _maxHeight / childHeight);
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final child = this.child;
+    if (child == null) return constraints.smallest;
+    final s = child.getDryLayout(constraints.widthConstraints());
+    return constraints.constrain(Size(s.width, s.height * _scaleFor(s.height)));
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      _scale = 1;
+      size = constraints.smallest;
+      return;
+    }
+    // 폭은 그대로 주고 높이는 제한 없이 → 원래 높이를 잰 뒤 줄일 비율을 정한다
+    child.layout(constraints.widthConstraints(), parentUsesSize: true);
+    _scale = _scaleFor(child.size.height);
+    size = constraints.constrain(
+        Size(child.size.width, child.size.height * _scale));
+  }
+
+  // 줄인 만큼 생긴 양옆 여백을 반씩 나눠 가운데에 둔다
+  Matrix4 get _transform {
+    final dx = (size.width - child!.size.width * _scale) / 2;
+    return Matrix4.diagonal3Values(_scale, _scale, 1)..setTranslationRaw(dx, 0, 0);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final child = this.child;
+    if (child == null) return;
+    if (_scale == 1) {
+      layer = null;
+      context.paintChild(child, offset);
+      return;
+    }
+    layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      _transform,
+      (context, offset) => context.paintChild(child, offset),
+      oldLayer: layer is TransformLayer ? layer as TransformLayer? : null,
+    );
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final child = this.child;
+    if (child == null) return false;
+    return result.addWithPaintTransform(
+      transform: _scale == 1 ? null : _transform,
+      position: position,
+      hitTest: (result, position) => child.hitTest(result, position: position),
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    if (_scale != 1) transform.multiply(_transform);
   }
 }
 
