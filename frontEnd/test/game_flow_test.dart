@@ -212,6 +212,10 @@ void main() {
     expect(inAi(find.text('25 / 100')), findsOneWidget);
     expect(inAi(find.text('크게 출렁이는 편')), findsOneWidget);       // 서버 '지금 시장' 줄의 하루 등락
     expect(inAi(find.text('이렇게 예측해요')), findsOneWidget);
+    // 예측 방법은 서버가 실제로 쓰는 모델(카드 기여도를 바로 배운 XGBoost) 그대로: 들어가는 것 → 예측 점수
+    expect(inAi(find.text('지금까지 시장')), findsOneWidget);
+    expect(inAi(find.text('게임 상황')), findsOneWidget);
+    expect(inAi(find.text('평소 실력')), findsNothing);              // 8주차 실험 모델의 설명은 쓰지 않는다
     expect(inAi(find.textContaining('평소 순위보다 낫다는 근거는 없었어요')), findsOneWidget);
     expect(inAi(find.text('자세히 보기 접기')), findsOneWidget);
     // 시트에서 바로 고른다 (버튼은 시트 맨 아래에 고정)
