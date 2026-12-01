@@ -9,6 +9,7 @@ import '../models/card_info.dart';
 import '../models/decision.dart';
 import '../models/market.dart';
 import '../models/news_item.dart';
+import '../models/result_analysis.dart' show kMinVisibleGap;
 import '../models/v2_recommend_result.dart';
 import '../services/game_service.dart';
 import '../widgets/decision_selector.dart';
@@ -518,7 +519,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   // ── AI 비교 · 자세히 보기 ──────────────────
   //  ① 카드별 예측 점수 (0 = 아직 안 고른 카드 평균, 막대) ② AI가 본 정보 (타일 4개)
-  //  ③ 이렇게 예측해요 (시뮬레이션 → XGBoost, 점수 = 평소 실력 + 시장 차이) ④ 한계
+  //  ③ 이렇게 예측해요 (시뮬레이션 → XGBoost, 지금까지 시장 + 게임 상황 → 예측 점수) ④ 한계
   //  교수님·심사위원에게 AI가 실제로 무엇을 계산했는지 보여 주기 위한 칸. 기본은 접혀 있다
   Widget _aiDetail(List<CardRanking> ranked, String? market) {
     String nameOf(CardRanking r) => CardInfo.fromId(r.cardId)?.name ?? r.cardName;
@@ -638,9 +639,12 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               '2006~2018년 실제 주가에서 카드를 무작위로 골라 게임을 10만 번 돌려, 카드마다 결과를 모았어요',
               line: true),
           _stepRow('2', 'XGBoost 학습',
-              '"이 시장, 이 라운드에서 이 카드를 고르면 결과가 어땠나"를 배워요',
+              '"이 시장, 이 라운드에서 이 카드를 고르면 다른 카드보다 결과가 얼마나 좋았나"를 배워요',
               line: false),
           const SizedBox(height: 4),
+          // 모델에 들어가는 것 → 나오는 것 (서버 model_v2_A·B.pkl = 카드 기여도를 바로 배운 XGBoost)
+          //  (기존: "평소 실력 + 시장 차이"는 8주차 실험 모델(train_v2_resid.py, *_resid.pkl) 방식이라
+          //   서버가 실제로 쓰는 모델과 달랐다)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
             decoration: BoxDecoration(
@@ -653,19 +657,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               spacing: 6,
               runSpacing: 6,
               children: [
-                _formulaChip('평소 실력', '이 라운드 · 이 카드 평균', false),
-                const Text('+',
-                    style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: TossColors.grey500)),
-                _formulaChip('시장 차이', '지금 시장 때문에', false),
-                const Text('=',
-                    style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: TossColors.grey500)),
-                _formulaChip('예측 점수', '위 ① 막대', true),
+                _formulaChip('지금까지 시장', 'S&P500 등락·출렁임·낙폭', false),
+                // 기호와 뒤의 칸은 한 묶음 (좁은 화면에서 줄이 바뀌어도 '+'·'→'가 줄 끝에 홀로 남지 않게)
+                _formulaStep('+', _formulaChip('게임 상황', '라운드·고른 카드·후보', false)),
+                _formulaStep('→', _formulaChip('예측 점수', '위 ① 막대', true)),
               ],
             ),
           ),
@@ -930,6 +925,21 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _formulaStep(String symbol, Widget chip) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(symbol,
+            style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: TossColors.grey500)),
+        const SizedBox(width: 6),
+        chip,
+      ],
     );
   }
 
@@ -1684,9 +1694,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     );
   }
 
-  // "시장보다 22.8%p 앞서요" / "시장보다 3.1%p 뒤처져요"
+  // "시장보다 22.8%p 앞서요" / "시장보다 3.1%p 뒤처져요" / "시장과 같아요"
   Widget _buildGapBadge(double gap) {
-    final ahead = gap >= 0;
+    final ahead = gap >= kMinVisibleGap;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -1694,9 +1704,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         borderRadius: BorderRadius.circular(TossRadius.sm),
       ),
       child: Text(
-        ahead
-            ? '시장보다 ${gap.toStringAsFixed(1)}%p 앞서요'
-            : '시장보다 ${(-gap).toStringAsFixed(1)}%p 뒤처져요',
+        marketGapText(gap),
         style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
@@ -2269,6 +2277,12 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       int depth(int i) => i == picked ? 2 : (i == mid.round() ? 1 : 0);
       final order = List.generate(n, (i) => i)
         ..sort((a, b) => depth(a).compareTo(depth(b)));
+      // 위에 놓인 옆 카드가 덮는 쪽은 글자 여백을 겹친 폭만큼 넓힌다. 기울어진 카드의 아래쪽(이름 자리)은
+      //  안쪽으로 더 들어오므로 카드 폭의 8%를 더한다
+      //  (기존: 오른쪽 카드 이름 앞부분이 가운데 카드에 가려 "포탐욕", "권 피난처"처럼 보였다)
+      final overlap = n == 1 ? 0.0 : math.max(0.0, cardW - step) + cardW * 0.08;
+      bool coveredBy(int top, int i) =>
+          top >= 0 && top < n && depth(top) > depth(i);
 
       return Stack(
         clipBehavior: Clip.none,
@@ -2286,7 +2300,13 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 rise: 120,
                 child: Transform.rotate(
                   angle: (i - mid) * 0.12,
-                  child: _buildFanCard(cards[i], cardW, picked >= 0 && picked != i),
+                  child: _buildFanCard(
+                    cards[i],
+                    cardW,
+                    picked >= 0 && picked != i,
+                    insetLeft:  coveredBy(i - 1, i) ? overlap : 0,
+                    insetRight: coveredBy(i + 1, i) ? overlap : 0,
+                  ),
                 ),
               ),
             ),
@@ -2295,114 +2315,150 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     });
   }
 
-  Widget _buildFanCard(CardInfo card, double w, bool dimmed) {
+  // insetLeft / insetRight: 옆 카드에 덮이는 폭 — 그만큼 글자를 안쪽으로 (왼쪽이 덮이면 오른쪽 정렬)
+  Widget _buildFanCard(CardInfo card, double w, bool dimmed,
+      {double insetLeft = 0, double insetRight = 0}) {
     final selected = _pendingCardId == card.id;
     final aiPick   = _aiRecommendedCardId == card.id;
     final tint     = kTickerColors[priceTicker(card.ticker)] ?? TossColors.blue500;
+    final alignEnd = insetLeft > 0 && insetRight == 0;
+    final textW    = math.max(40.0, w - 20 - insetLeft - insetRight);
+    // 카드가 작아져 이름이 한 줄로는 너무 작아지면 띄어쓰기에서 두 줄로 (넉넉하면 그대로 한 줄)
+    final namePainter = TextPainter(
+      text: TextSpan(text: card.name, style: _fanNameStyle),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final nameLabel = fanCardLabel(card.name,
+        singleLineWidth: namePainter.width, available: textW);
+    namePainter.dispose();
 
-    return Pressable(
-      onTap: _isSubmitting
-          ? null
-          : () => setState(() => _pendingCardId = card.id),
-      scale: 0.97,
-      child: AnimatedSlide(
-        offset: Offset(0, selected ? -0.07 : 0),
-        duration: TossMotion.base,
-        curve: TossMotion.spring,
-        child: AnimatedScale(
-          scale: selected ? 1.06 : 1,
+    // 화면 읽기 기능에서 카드 하나가 '버튼'으로 읽히게 (고른 카드는 '선택됨')
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Pressable(
+        onTap: _isSubmitting
+            ? null
+            : () => setState(() => _pendingCardId = card.id),
+        scale: 0.97,
+        child: AnimatedSlide(
+          offset: Offset(0, selected ? -0.07 : 0),
           duration: TossMotion.base,
           curve: TossMotion.spring,
-          child: AnimatedOpacity(
-            opacity: dimmed ? 0.8 : 1,
+          child: AnimatedScale(
+            scale: selected ? 1.06 : 1,
             duration: TossMotion.base,
-            child: AnimatedContainer(
+            curve: TossMotion.spring,
+            child: AnimatedOpacity(
+              opacity: dimmed ? 0.8 : 1,
               duration: TossMotion.base,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: TossColors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: selected ? TossColors.blue500 : TossColors.grey200,
-                  width: selected ? 2 : 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: selected
-                        ? TossColors.blue500.withValues(alpha: 0.25)
-                        : Colors.black.withValues(alpha: 0.07),
-                    blurRadius: selected ? 22 : 12,
-                    offset: const Offset(0, 6),
+              child: AnimatedContainer(
+                duration: TossMotion.base,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: TossColors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: selected ? TossColors.blue500 : TossColors.grey200,
+                    width: selected ? 2 : 1,
                   ),
-                ],
-              ),
-              child: Stack(
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(
-                        height: w * 0.66,
-                        alignment: Alignment.center,
-                        color: tint.withValues(alpha: 0.12),
-                        child: Text(card.emoji,
-                            style: TextStyle(fontSize: w * 0.3)),
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                          // 작은 화면에서는 글자를 줄여 카드 안에 넣는다 (넘치지 않게)
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.topLeft,
-                            child: SizedBox(
-                              width: w - 20,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(card.name,
-                                      maxLines: 2,
-                                      style: const TextStyle(
-                                          fontSize: 15,
-                                          height: 1.3,
-                                          fontWeight: FontWeight.w800,
-                                          color: TossColors.grey900)),
-                                  const SizedBox(height: 2),
-                                  Text(tickerName(card.ticker),
-                                      maxLines: 1,
-                                      style: TossText.small),
-                                ],
+                  boxShadow: [
+                    BoxShadow(
+                      color: selected
+                          ? TossColors.blue500.withValues(alpha: 0.25)
+                          : Colors.black.withValues(alpha: 0.07),
+                      blurRadius: selected ? 22 : 12,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Stack(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          height: w * 0.66,
+                          alignment: Alignment.center,
+                          color: tint.withValues(alpha: 0.12),
+                          child: Text(card.emoji,
+                              style: TextStyle(fontSize: w * 0.3)),
+                        ),
+                        Expanded(
+                          child: AnimatedPadding(
+                            duration: TossMotion.base,
+                            padding: EdgeInsets.fromLTRB(
+                                10 + insetLeft, 8, 10 + insetRight, 8),
+                            // 작은 화면에서는 글자를 줄여 카드 안에 넣는다 (넘치지 않게)
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment:
+                                  alignEnd ? Alignment.topRight : Alignment.topLeft,
+                              child: SizedBox(
+                                width: textW,
+                                child: Column(
+                                  crossAxisAlignment: alignEnd
+                                      ? CrossAxisAlignment.end
+                                      : CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // 이름은 한 줄로: 좁으면 줄바꿈 대신 살짝 작게
+                                    //  ("역발상 투 / 자"처럼 글자 중간에서 끊기지 않게).
+                                    //  너무 작아질 만큼 좁으면 띄어쓰기에서만 두 줄 (fanCardLabel)
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: alignEnd
+                                          ? Alignment.centerRight
+                                          : Alignment.centerLeft,
+                                      child: Text(nameLabel,
+                                          maxLines: 2,
+                                          softWrap: false,
+                                          textAlign: alignEnd
+                                              ? TextAlign.end
+                                              : TextAlign.start,
+                                          semanticsLabel: card.name,
+                                          style: _fanNameStyle),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(tickerName(card.ticker),
+                                        maxLines: 1,
+                                        style: TossText.small),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  if (aiPick)
-                    const Positioned(
-                      top: 8,
-                      left: 8,
-                      child: TossBadge(
-                          label: 'AI 1위',
-                          bg: TossColors.blue500,
-                          fg: TossColors.white),
+                      ],
                     ),
-                  if (selected)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Container(
-                        width: 22,
-                        height: 22,
-                        decoration: const BoxDecoration(
-                            color: TossColors.blue500, shape: BoxShape.circle),
-                        child: const Icon(Icons.check_rounded,
-                            size: 15, color: TossColors.white),
+                    // 왼쪽이 옆 카드에 덮이면 배지는 오른쪽 위에 (이때 이 카드는 고른 카드가 아니라 체크 표시와 겹치지 않는다)
+                    if (aiPick)
+                      Positioned(
+                        top: 8,
+                        left: insetLeft > 0 ? null : 8,
+                        right: insetLeft > 0 ? 8 : null,
+                        child: const TossBadge(
+                            label: 'AI 1위',
+                            bg: TossColors.blue500,
+                            fg: TossColors.white),
                       ),
-                    ),
-                ],
+                    if (selected)
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Container(
+                          width: 22,
+                          height: 22,
+                          decoration: const BoxDecoration(
+                              color: TossColors.blue500, shape: BoxShape.circle),
+                          child: const Icon(Icons.check_rounded,
+                              size: 15, color: TossColors.white),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -2600,6 +2656,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
     final sheet = SceneSheet(
       fullScreen: true,
+      fitBody: true,     // 창 높이가 낮으면 장면 전체를 같은 비율로 줄여 '더 산다'까지 한 화면에
       color: _darkScene,
       header: band.isEmpty
           ? null
@@ -2678,6 +2735,13 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   static const _darkScene = Color(0xFF17171C);
+
+  // 부채꼴 카드 이름 글자 (한 줄 폭을 잴 때도 같은 글자를 쓴다)
+  static const _fanNameStyle = TextStyle(
+      fontSize: 15,
+      height: 1.3,
+      fontWeight: FontWeight.w800,
+      color: TossColors.grey900);
 
   // ── 카드 선택 라운드의 뉴스: 한 줄 (같은 날 뉴스가 더 있으면 "외 n개", 누르면 전부) ──
   Widget _buildSelectNews() {
@@ -2774,4 +2838,27 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       onTap: _isAutoPlaying ? _stopAutoPlay : _startAutoPlay,
     );
   }
+}
+
+// =============================================
+// 진행 화면 점수판: 내 수익률 − 같은 기간 S&P500 (%p)
+//  표시하면 0.0%p인 차이는 "시장과 같아요" — 결과 화면과 같은 기준(kMinVisibleGap)
+//  (기존: 1라운드처럼 차이가 0이면 "시장보다 0.0%p 앞서요", 아주 작은 마이너스면 "0.0%p 뒤처져요")
+// =============================================
+String marketGapText(double gap) {
+  if (gap.abs() < kMinVisibleGap) return '시장과 같아요';
+  return gap > 0
+      ? '시장보다 ${gap.toStringAsFixed(1)}%p 앞서요'
+      : '시장보다 ${(-gap).toStringAsFixed(1)}%p 뒤처져요';
+}
+
+// =============================================
+// 부채꼴 카드 이름: 한 줄로 쓰면 칸에 맞추느라 80%보다 작게 줄어들 때만 띄어쓰기에서 두 줄로
+//  ("분할매수 장인" → "분할매수\n장인"). 넉넉하면 그대로 한 줄, 띄어쓰기가 없으면 한 줄로 줄인다
+//  (창이 낮고 현금 부족 안내·뉴스까지 있으면 카드가 작아져 이름이 절반 크기로 줄던 것)
+// =============================================
+String fanCardLabel(String name,
+    {required double singleLineWidth, required double available}) {
+  if (!name.contains(' ') || singleLineWidth * 0.8 <= available) return name;
+  return name.replaceFirst(' ', '\n');
 }

@@ -212,6 +212,10 @@ void main() {
     expect(inAi(find.text('25 / 100')), findsOneWidget);
     expect(inAi(find.text('크게 출렁이는 편')), findsOneWidget);       // 서버 '지금 시장' 줄의 하루 등락
     expect(inAi(find.text('이렇게 예측해요')), findsOneWidget);
+    // 예측 방법은 서버가 실제로 쓰는 모델(카드 기여도를 바로 배운 XGBoost) 그대로: 들어가는 것 → 예측 점수
+    expect(inAi(find.text('지금까지 시장')), findsOneWidget);
+    expect(inAi(find.text('게임 상황')), findsOneWidget);
+    expect(inAi(find.text('평소 실력')), findsNothing);              // 8주차 실험 모델의 설명은 쓰지 않는다
     expect(inAi(find.textContaining('평소 순위보다 낫다는 근거는 없었어요')), findsOneWidget);
     expect(inAi(find.text('자세히 보기 접기')), findsOneWidget);
     // 시트에서 바로 고른다 (버튼은 시트 맨 아래에 고정)
@@ -312,10 +316,16 @@ void main() {
   // 한 화면에 들어가는지 — 실제 한글 글꼴로 재고, 숫자로 통과·실패를 낸다
   //  · 카드 선택 장면(1·25·50·75라운드), 위기 대응 장면: 스크롤 0
   //  · 진행 화면: 아래 '내 포트폴리오' 제목과 첫 줄이 하단 버튼 위에 보임
-  //  화면: 시연 캡처(516×858), 아이폰(390×844), 노트북 브라우저(앱 폭 520 × 800)
+  //  화면: 시연 캡처(516×858), 아이폰(390×844), 노트북 브라우저(앱 폭 520 × 800·760·700), 작은 휴대폰(360×740)
   //  글꼴: test/fonts/NotoSansKR.ttf (CI가 받음). 없으면 테스트 글꼴(네모)로는 높이가 달라 건너뛴다
   // =============================================
-  for (final size in const [Size(516, 858), Size(390, 844), Size(520, 800)]) {
+  // 520×760·520×700: 창 높이가 낮은 노트북 크롬 (Dock·북마크 줄이 보이는 13인치 등)
+  // 360×740: 작은 휴대폰
+  //  (기존에는 위기 대응 장면이 넘쳐 '더 산다'가 아래 버튼에 걸려 잘렸다 — 360×740에서 54~98px)
+  for (final size in const [
+    Size(516, 858), Size(390, 844), Size(520, 800),
+    Size(520, 760), Size(520, 700), Size(360, 740),
+  ]) {
     testWidgets('한 화면에 들어간다 ${size.width.toInt()}×${size.height.toInt()}', (tester) async {
       if (!_fontLoaded) {
         markTestSkipped('test/fonts/NotoSansKR.ttf 없음');
@@ -344,6 +354,21 @@ void main() {
       await _playUntil(tester, find.text('대응을 골라주세요'));
       await tester.pump(const Duration(seconds: 1));
       expect(sceneOverflow(), lessThanOrEqualTo(1), reason: '10라운드 위기 대응');
+      // 위기 대응 장면은 넘칠 때만 같은 비율로 줄인다: 넉넉한 화면은 원래 크기 그대로,
+      //  낮은 창은 80~100%로 줄여 '더 산다'와 아래 안내 문구까지 확정 버튼 위에 보인다
+      final fit = tester.renderObject<RenderFitDownToHeight>(find.byType(FitDownToHeight));
+      if (size.height >= 800) {
+        expect(fit.scale, 1.0, reason: '넉넉한 화면에서는 줄이지 않는다');
+      } else {
+        expect(fit.scale, inInclusiveRange(0.8, 1.0), reason: '낮은 창에서는 조금만 줄인다');
+      }
+      final confirmTop =
+          tester.getRect(find.widgetWithText(TossButton, '대응을 골라주세요')).top;
+      expect(tester.getRect(find.text('더 산다')).bottom, lessThan(confirmTop),
+          reason: "'더 산다'가 확정 버튼에 가려지지 않는다");
+      expect(tester.getRect(find.text('오늘 종가로 바로 매매하고, 전략 카드는 계속 작동해요.')).bottom,
+          lessThan(confirmTop),
+          reason: '아래 안내 문구까지 보인다');
       await _tap(tester, find.text('버틴다'));
       await _tap(tester, find.text('이렇게 할게요'));
 
