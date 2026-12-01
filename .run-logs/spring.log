@@ -1,0 +1,136 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :compileJava
+> Task :processResources UP-TO-DATE
+> Task :classes
+> Task :resolveMainClassName
+
+> Task :bootRun
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.13)
+
+2026-11-30T15:19:49.271+09:00  INFO 13796 --- [           main] c.c.survival.InvestSurvivalApplication   : Starting InvestSurvivalApplication using Java 17.0.14 with PID 13796 (/Users/mycom/Documents/GitHub/invest-survival/backend/build/classes/java/main started by mycom in /Users/mycom/Documents/GitHub/invest-survival/backend)
+2026-11-30T15:19:49.272+09:00  INFO 13796 --- [           main] c.c.survival.InvestSurvivalApplication   : No active profile set, falling back to 1 default profile: "default"
+2026-11-30T15:19:49.512+09:00  INFO 13796 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-11-30T15:19:49.534+09:00  INFO 13796 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 18 ms. Found 5 JPA repository interfaces.
+2026-11-30T15:19:49.728+09:00  INFO 13796 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8080 (http)
+2026-11-30T15:19:49.736+09:00  INFO 13796 --- [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-11-30T15:19:49.736+09:00  INFO 13796 --- [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.53]
+2026-11-30T15:19:49.760+09:00  INFO 13796 --- [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-11-30T15:19:49.760+09:00  INFO 13796 --- [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 473 ms
+2026-11-30T15:19:49.832+09:00  INFO 13796 --- [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-11-30T15:19:49.857+09:00  INFO 13796 --- [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.6.45.Final
+2026-11-30T15:19:49.872+09:00  INFO 13796 --- [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-11-30T15:19:49.985+09:00  INFO 13796 --- [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-11-30T15:19:49.998+09:00  INFO 13796 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-11-30T15:19:50.120+09:00  INFO 13796 --- [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@49889154
+2026-11-30T15:19:50.121+09:00  INFO 13796 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-11-30T15:19:50.417+09:00  WARN 13796 --- [           main] org.hibernate.orm.deprecation            : HHH90000025: PostgreSQLDialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-11-30T15:19:50.431+09:00  INFO 13796 --- [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-1)']
+	Database driver: undefined/unknown
+	Database version: 18.3
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-11-30T15:19:50.785+09:00  INFO 13796 --- [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-11-30T15:19:50.895+09:00  INFO 13796 --- [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-11-30T15:19:51.010+09:00  INFO 13796 --- [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-11-30T15:19:51.200+09:00  WARN 13796 --- [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-11-30T15:19:51.344+09:00  INFO 13796 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8080 (http) with context path '/'
+2026-11-30T15:19:51.348+09:00  INFO 13796 --- [           main] c.c.survival.InvestSurvivalApplication   : Started InvestSurvivalApplication in 2.262 seconds (process running for 2.398)
+2026-11-30T15:19:51.349+09:00  INFO 13796 --- [           main] com.capstone.survival.CsvImportRunner    : ===== CSV 데이터 적재 시작 =====
+2026-11-30T15:19:51.349+09:00  INFO 13796 --- [           main] c.c.survival.service.CsvImportService    : [CSV 폴더] /Users/mycom/Documents/GitHub/invest-survival/backend/data (설정값 data.csv-dir=data)
+2026-11-30T15:19:51.349+09:00  INFO 13796 --- [           main] c.c.survival.service.CsvImportService    : [임포트 시작] ticker=^SPX, file=/Users/mycom/Documents/GitHub/invest-survival/backend/data/^spx_d.csv
+2026-11-30T15:19:51.470+09:00  INFO 13796 --- [           main] c.c.survival.service.CsvImportService    : [임포트 완료] ticker=^SPX, 새로 저장=0건
+2026-11-30T15:19:51.471+09:00  INFO 13796 --- [           main] c.c.survival.service.CsvImportService    : [임포트 시작] ticker=^NDX, file=/Users/mycom/Documents/GitHub/invest-survival/backend/data/^ndx_d.csv
+2026-11-30T15:19:51.522+09:00  INFO 13796 --- [           main] c.c.survival.service.CsvImportService    : [임포트 완료] ticker=^NDX, 새로 저장=0건
+2026-11-30T15:19:51.522+09:00  INFO 13796 --- [           main] c.c.survival.service.CsvImportService    : [임포트 시작] ticker=XAUUSD, file=/Users/mycom/Documents/GitHub/invest-survival/backend/data/xauusd_d.csv
+2026-11-30T15:19:51.598+09:00  INFO 13796 --- [           main] c.c.survival.service.CsvImportService    : [임포트 완료] ticker=XAUUSD, 새로 저장=0건
+2026-11-30T15:19:51.598+09:00  INFO 13796 --- [           main] c.c.survival.service.CsvImportService    : [임포트 시작] ticker=USO, file=/Users/mycom/Documents/GitHub/invest-survival/backend/data/uso_d.csv
+2026-11-30T15:19:51.650+09:00  INFO 13796 --- [           main] c.c.survival.service.CsvImportService    : [임포트 완료] ticker=USO, 새로 저장=0건
+2026-11-30T15:19:51.650+09:00  INFO 13796 --- [           main] c.c.survival.service.CsvImportService    : [임포트 시작] ticker=AAPL, file=/Users/mycom/Documents/GitHub/invest-survival/backend/data/aapl_d.csv
+2026-11-30T15:19:51.697+09:00  INFO 13796 --- [           main] c.c.survival.service.CsvImportService    : [임포트 완료] ticker=AAPL, 새로 저장=0건
+2026-11-30T15:19:51.697+09:00  INFO 13796 --- [           main] c.c.survival.service.CsvImportService    : [임포트 시작] ticker=TLT, file=/Users/mycom/Documents/GitHub/invest-survival/backend/data/tlt_d.csv
+2026-11-30T15:19:51.732+09:00  INFO 13796 --- [           main] c.c.survival.service.CsvImportService    : [임포트 완료] ticker=TLT, 새로 저장=0건
+2026-11-30T15:19:51.732+09:00  INFO 13796 --- [           main] c.c.survival.service.CsvImportService    : [임포트 시작] ticker=^KOSPI, file=/Users/mycom/Documents/GitHub/invest-survival/backend/data/^kospi_d.csv
+2026-11-30T15:19:51.779+09:00  INFO 13796 --- [           main] c.c.survival.service.CsvImportService    : [임포트 완료] ticker=^KOSPI, 새로 저장=0건
+2026-11-30T15:19:51.779+09:00  INFO 13796 --- [           main] com.capstone.survival.CsvImportRunner    : ===== CSV 데이터 적재 완료 =====
+2026-11-30T15:19:51.779+09:00  INFO 13796 --- [           main] com.capstone.survival.CsvImportRunner    : ===== 시나리오 데이터 검사 시작 =====
+2026-11-30T15:19:51.835+09:00  INFO 13796 --- [           main] c.c.s.service.ScenarioDataChecker        : [시나리오 검사] 1번 리먼브라더스 사태: 뉴스 8개 → 5R, 10R, 20R, 24R, 49R, 60R, 75R, 78R
+2026-11-30T15:19:51.835+09:00  INFO 13796 --- [           main] c.c.s.service.ScenarioDataChecker        : [시나리오 검사] 1번 리먼브라더스 사태: 위기 대응 3번 → 10R, 20R, 60R
+2026-11-30T15:19:51.835+09:00  INFO 13796 --- [           main] c.c.s.service.ScenarioDataChecker        : [시나리오 검사] 1번 리먼브라더스 사태: 1R 2008-09-02 ~ 100R 2009-01-23, 사용 가능 카드 11/11장, 상장 전 제외 종목 없음
+2026-11-30T15:19:51.855+09:00  INFO 13796 --- [           main] c.c.s.service.ScenarioDataChecker        : [시나리오 검사] 2번 닷컴버블 붕괴: 뉴스 7개 → 8R, 14R, 24R, 33R, 54R, 69R, 84R
+2026-11-30T15:19:51.855+09:00  INFO 13796 --- [           main] c.c.s.service.ScenarioDataChecker        : [시나리오 검사] 2번 닷컴버블 붕괴: 위기 대응 3번 → 8R, 33R, 54R
+2026-11-30T15:19:51.855+09:00  INFO 13796 --- [           main] c.c.s.service.ScenarioDataChecker        : [시나리오 검사] 2번 닷컴버블 붕괴: 1R 2000-03-01 ~ 100R 2000-07-21, 사용 가능 카드 9/11장, 상장 전 제외 종목 [USO, TLT]
+2026-11-30T15:19:51.872+09:00  INFO 13796 --- [           main] c.c.s.service.ScenarioDataChecker        : [시나리오 검사] 3번 코로나 쇼크: 뉴스 8개 → 4R, 14R, 24R, 43R, 50R, 57R, 76R, 80R
+2026-11-30T15:19:51.872+09:00  INFO 13796 --- [           main] c.c.s.service.ScenarioDataChecker        : [시나리오 검사] 3번 코로나 쇼크: 위기 대응 3번 → 14R, 43R, 80R
+2026-11-30T15:19:51.872+09:00  INFO 13796 --- [           main] c.c.s.service.ScenarioDataChecker        : [시나리오 검사] 3번 코로나 쇼크: 1R 2020-02-19 ~ 100R 2020-07-10, 사용 가능 카드 11/11장, 상장 전 제외 종목 없음
+2026-11-30T15:19:51.872+09:00  INFO 13796 --- [           main] c.c.s.service.ScenarioDataChecker        : [시나리오 검사] 시나리오 3개 모두 통과
+2026-11-30T15:19:51.872+09:00  INFO 13796 --- [           main] com.capstone.survival.CsvImportRunner    : ===== 시나리오 데이터 검사 완료 =====
+2026-11-30T15:20:20.929+09:00  INFO 13796 --- [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-30T15:20:20.929+09:00  INFO 13796 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-11-30T15:20:20.932+09:00  INFO 13796 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 3 ms
+2026-11-30T16:11:58.937+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=18m8s205ms).
+2026-11-30T16:38:49.589+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=26m20s417ms).
+2026-11-30T16:49:56.516+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=10m36s916ms).
+2026-11-30T16:50:43.653+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=47s137ms).
+2026-11-30T16:54:03.051+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=2m49s386ms).
+2026-11-30T17:11:15.555+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=17m12s502ms).
+2026-11-30T17:55:20.353+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=44m4s800ms).
+2026-11-30T18:48:14.142+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=51m52s990ms).
+2026-11-30T18:56:29.235+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=8m15s93ms).
+2026-11-30T19:27:36.907+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=31m7s672ms).
+2026-11-30T19:57:26.364+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=29m49s454ms).
+2026-11-30T20:13:54.216+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=16m27s852ms).
+2026-11-30T20:58:23.347+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=44m29s135ms).
+2026-11-30T21:16:07.352+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=17m44s2ms).
+2026-11-30T21:59:20.370+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=43m13s20ms).
+2026-11-30T23:00:15.955+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1h25s578ms).
+2026-12-01T00:01:13.079+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1h27s109ms).
+2026-12-01T00:20:08.040+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=17m54s183ms).
+2026-12-01T01:02:23.206+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=42m15s166ms).
+2026-12-01T01:20:10.258+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=17m47s52ms).
+2026-12-01T02:42:57.783+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1h22m47s525ms).
+2026-12-01T04:19:48.981+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1h36m51s199ms).
+2026-12-01T04:55:47.084+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=35m58s103ms).
+2026-12-01T06:32:53.489+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1h36m36s404ms).
+2026-12-01T06:44:19.200+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=11m25s711ms).
+2026-12-01T06:56:41.272+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=12m22s72ms).
+2026-12-01T07:31:19.689+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=33m37s792ms).
+2026-12-01T07:57:50.133+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=26m30s444ms).
+2026-12-01T08:15:44.164+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=17m54s31ms).
+2026-12-01T08:58:47.267+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=43m3s103ms).
+2026-12-01T09:59:44.346+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1h27s63ms).
+2026-12-01T10:32:19.837+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=31m34s750ms).
+2026-12-01T11:00:54.357+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=28m34s524ms).
+2026-12-01T11:33:57.016+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=33m2s659ms).
+2026-12-01T11:48:25.098+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=14m28s83ms).
+2026-12-01T11:57:18.731+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=8m53s632ms).
+2026-12-01T12:22:05.730+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=24m16s981ms).
+2026-12-01T12:50:02.293+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=27m26s540ms).
+2026-12-01T12:54:48.015+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=4m15s707ms).
+2026-12-01T14:44:04.062+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=4m14s982ms).
+2026-12-01T15:23:46.593+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=39m12s500ms).
+2026-12-01T15:41:51.187+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=18m4s597ms).
+2026-12-01T15:54:36.497+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=12m45s309ms).
+2026-12-01T15:56:41.721+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=56s962ms).
+2026-12-01T15:59:24.035+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=2m42s314ms).
+2026-12-01T16:40:57.319+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=41m33s284ms).
+2026-12-01T17:28:37.352+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=47m10s18ms).
+2026-12-01T17:42:26.023+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=13m48s671ms).
+2026-12-01T18:30:06.379+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=47m40s357ms).
+2026-12-01T18:58:44.265+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=28m37s886ms).
+2026-12-01T19:44:14.283+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=45m30s17ms).
+2026-12-01T20:00:45.273+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=16m30s991ms).
+2026-12-01T20:45:11.519+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=44m26s245ms).
+2026-12-01T21:46:08.672+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=1h27s138ms).
+2026-12-01T21:59:10.916+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=12m32s226ms).
+2026-12-02T00:05:58.732+09:00  WARN 13796 --- [l-1:housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=3m16s183ms).
