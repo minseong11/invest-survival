@@ -518,7 +518,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   // ── AI 비교 · 자세히 보기 ──────────────────
   //  ① 카드별 예측 점수 (0 = 아직 안 고른 카드 평균, 막대) ② AI가 본 정보 (타일 4개)
-  //  ③ 이렇게 예측해요 (시뮬레이션 → XGBoost, 점수 = 평소 실력 + 시장 차이) ④ 한계
+  //  ③ 이렇게 예측해요 (시뮬레이션 → XGBoost, 입력 → 예측 점수) ④ 한계
+  //  ※ 서버가 쓰는 모델은 기존 V2(모델 A, 리먼 시나리오는 모델 B): 입력 26개로 카드 점수를 바로 예측한다.
+  //    '평균 + 시장 차이'(잔차) 모델은 개발용 비교 실험이라 게임에 쓰지 않는다 — 그렇게 표시하지 말 것
   //  교수님·심사위원에게 AI가 실제로 무엇을 계산했는지 보여 주기 위한 칸. 기본은 접혀 있다
   Widget _aiDetail(List<CardRanking> ranked, String? market) {
     String nameOf(CardRanking r) => CardInfo.fromId(r.cardId)?.name ?? r.cardName;
@@ -638,7 +640,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               '2006~2018년 실제 주가에서 카드를 무작위로 골라 게임을 10만 번 돌려, 카드마다 결과를 모았어요',
               line: true),
           _stepRow('2', 'XGBoost 학습',
-              '"이 시장, 이 라운드에서 이 카드를 고르면 결과가 어땠나"를 배워요',
+              '"이 시장, 이 라운드에서 이 카드를 고르면 결과가 어땠나"를 배워요. '
+              '리먼 시나리오는 리먼 구간을 빼고 학습한 모델을 써요',
               line: false),
           const SizedBox(height: 4),
           Container(
@@ -653,14 +656,14 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               spacing: 6,
               runSpacing: 6,
               children: [
-                _formulaChip('평소 실력', '이 라운드 · 이 카드 평균', false),
+                _formulaChip('지금 시장', '수익률·변동성·낙폭', false),
                 const Text('+',
                     style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: TossColors.grey500)),
-                _formulaChip('시장 차이', '지금 시장 때문에', false),
-                const Text('=',
+                _formulaChip('라운드·고른 카드', '이 카드를 더하면', false),
+                const Text('→',
                     style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
