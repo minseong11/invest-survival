@@ -1,0 +1,24 @@
+# HTTPS 켜기 — .env에 DOMAIN과 COMPOSE_FILE을 넣으면 docker compose 명령이 이 파일을 함께 읽는다 (DEPLOY.md 7번)
+#   web은 바깥 포트를 닫고, caddy가 80·443을 받아 web으로 넘긴다
+services:
+  web:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN을 .env에 정해 주세요 (예 invest-survival.duckdns.org)}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

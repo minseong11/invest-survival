@@ -88,7 +88,29 @@ docker compose down
 | 화면 글자·아이콘이 네모 | 브라우저가 인터넷에 연결돼 있는지 확인 (Flutter 웹은 화면 엔진·글꼴을 인터넷에서 받음) |
 | `docker compose logs ai`에 "older version of XGBoost" 경고 | 모델 파일을 만든 XGBoost보다 이미지의 XGBoost가 새 버전이라는 뜻이고, 예측은 정상 동작함. 모델을 불러오지 못하면 `backend/python_simulation/requirements.txt`의 xgboost를 모델을 만든 버전으로 고정(`xgboost==버전`) 후 다시 빌드 |
 
+## 7. 도메인과 HTTPS (선택)
+`docker-compose.https.yml`이 [Caddy](https://caddyserver.com)를 앞에 세워 Let's Encrypt 인증서를 자동으로 받고 갱신합니다.
+`http://`로 들어오면 `https://`로 넘겨 줍니다.
+
+1. **도메인 준비** — 아래 중 하나
+   - 무료: [DuckDNS](https://www.duckdns.org)에 로그인 → 이름(예 `invest-survival`) 추가 → current ip에 서버 IP 넣고 update ip → `invest-survival.duckdns.org`
+   - 유료(연 1~2만 원): 가비아·Cloudflare 등에서 도메인 구입 → DNS에 **A 레코드** `@`(와 필요하면 `www`) → 서버 IP
+2. **443 포트 열기** — 클라우드 방화벽에서 HTTPS(443)도 열기 (Lightsail: 인스턴스 → 네트워킹 → IPv4 방화벽 → 규칙 추가 → HTTPS)
+3. **연결 확인** — 내 PC에서 `ping 내도메인` 했을 때 서버 IP가 나오면 다음으로
+4. **`.env`에 두 줄 추가**
+   ```
+   DOMAIN=invest-survival.duckdns.org
+   COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml
+   ```
+5. **다시 올리기**
+   ```bash
+   docker compose up -d --build
+   docker compose logs -f caddy    # "certificate obtained successfully"가 나오면 완료
+   ```
+- `COMPOSE_FILE`을 `.env`에 넣었으므로 이후 `docker compose` 명령(업데이트·중지 포함)은 그대로 쓰면 됩니다.
+- 인증서를 못 받으면 대부분 도메인이 아직 서버 IP를 가리키지 않거나 80·443 포트가 닫힌 경우입니다. 확인 후 `docker compose restart caddy`.
+- HTTPS를 끄려면 `.env`의 두 줄을 지우고 `docker compose up -d --remove-orphans`.
+
 ## 참고
 - 주가 데이터 출처: [Stooq](https://stooq.com) 일별 가격, 뉴스는 각 기사 출처 표기
 - 나중에 API 키를 쓰려면 `docker-compose.yml`의 `ai` 서비스에 `environment: ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}`를 추가하고 `.env`에 키를 넣으면 됩니다. 공개 주소에서는 요금이 나갈 수 있으니 주의하세요.
-- 도메인과 HTTPS가 필요하면 서버 앞에 Caddy·Nginx 같은 리버스 프록시를 두면 됩니다.
