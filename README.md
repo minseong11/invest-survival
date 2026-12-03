@@ -9,6 +9,8 @@ Flutter 앱 ──(8080)──▶ Spring Boot ──(8000)──▶ FastAPI (V2 
                             └──(5432)──▶ PostgreSQL (주가 · 카드 · 뉴스 · 게임 세션)
 ```
 
+> 서버에 올려 공개 주소로 서비스하려면 [DEPLOY.md](DEPLOY.md) (Docker로 서버 한 대에 한 번에 배포)
+
 ## 한 판의 흐름
 
 | 언제 | 무엇을 | 설명 |

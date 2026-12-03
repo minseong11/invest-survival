@@ -1,0 +1,53 @@
+# 투자 서바이벌 배포 — 서버 한 대에서 DB·AI 서버·게임 서버·화면을 함께 띄운다
+#   준비: backend/data/ 에 주가 CSV 6개, backend/data/simulation/ 에 모델 파일(model_v2_A.pkl, model_v2_B.pkl)
+#   실행: docker compose up -d --build     → http://서버주소 (포트는 WEB_PORT, 기본 80)
+#   Claude API 키 없이 올린다: AI 예측은 그대로 되고, AI 설명·코치 문장은 프로그램이 만든 기본 문장으로 나온다
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: survivor_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD를 .env에 정해 주세요}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d survivor_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  ai:
+    build: ./backend/python_simulation
+    volumes:
+      - ./backend/data:/app/data:ro
+    restart: unless-stopped
+
+  game:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/survivor_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD}
+      AI_SERVER_URL: http://ai:8000
+      DATA_CSV_DIR: /data
+    volumes:
+      - ./backend/data:/data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      ai:
+        condition: service_started
+    restart: unless-stopped
+
+  web:
+    build: ./frontEnd
+    ports:
+      - "${WEB_PORT:-80}:80"
+    depends_on:
+      - game
+    restart: unless-stopped
+
+volumes:
+  dbdata:
