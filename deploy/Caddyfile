@@ -1,0 +1,5 @@
+# HTTPS 앞단 — 도메인으로 들어온 요청을 web(nginx)으로 넘기고, 인증서(Let's Encrypt)는 Caddy가 자동으로 받고 갱신한다
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy web:80
+}

@@ -9,3 +9,9 @@ backend/.idea/workspace.xml
 backend/.gradle/
 backend/.idea/
 backend/build/
+
+# start.sh 실행 기록
+.run-logs/
+
+# 배포 설정 (비밀번호)
+.env
